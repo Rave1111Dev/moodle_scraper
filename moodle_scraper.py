@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import time
 import json
+from bs4 import BeautifulSoup   
 
 #מתקן את העברית
 from bidi.algorithm import get_display
@@ -214,8 +215,39 @@ def get_the_courses_names_and_stuff(page, cookies):
         Courses_Objects[i].print_course_content()
         i+=1
 
-    first_course_going_into = Session.get((Courses_Objects[0].url_to_him))
-    print(first_course_going_into)
+    for i in range(len(Courses_Objects)):
+        get_the_lessons_names_and_stuff(get_display(Courses_Objects[i].name), Session, (Courses_Objects[i].url_to_him))
+
+class Section:
+    def __init__(self, section_id, section_name, section_url):
+        self.section_id = section_id
+        self.section_name = section_name
+        self.section_url = section_url
+    def print_section_content(self):
+        print("________________________________")
+        print(f"section ID {self.section_id}: ")
+        print(get_display(f"{self.section_name}"))
+        print(f"so ofcourse the link to him is- {self.section_url}")
+        print("________________________________")
+
+def get_the_lessons_names_and_stuff(name, session, course_url):
+    print(f"ok im entering {name}")
+    response = session.get(course_url)
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    sections = soup.select("div[data-for='section'][data-sectionid]")
+    section_objects = []
+    i = 0
+    for section in sections:
+        link = section.select_one("a.card-title")
+        if link:      
+            section_name = link.get_text(strip=True)
+            section_url = link["href"]
+            section_id = section["data-sectionid"]
+            section_objects.append(Section(section_id, section_name, section_url))
+            section_objects[i].print_section_content()
+            i+=1
+    print(f"this course has {len(sections)} sections")
 
 
 chromePath = find_browser_location()
