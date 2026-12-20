@@ -6,13 +6,21 @@ import shutil
 from pathlib import Path
 import subprocess
 import time
+import json
+
+#מתקן את העברית
+from bidi.algorithm import get_display
+
 
 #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
 
 MOODLE_URL = "moodle.cyber.org.il"
 
+MOODLE_COURSES_URL = "https://moodle.cyber.org.il/my/courses.php"
+
 KEY_WORDS_FOR_CHROME_APP = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]
 
+JSON_NAME_OF_THE_COURSES_LOADER = "block_myoverview_get_enrolled_courses_by_timeline_classification"
 
 path = None
 
@@ -93,21 +101,12 @@ def open_chrome(chromePath, profile):
 
     time.sleep(1)
 
-    #print("waiting for 5 seconds before we connecting via playwright")
-
-    #g = 5
-
-    #for i in range(5):
-    #    print(g)
-    #    time.sleep(1)
-    #    g-=1
 
 
     with sync_playwright() as p:
         browser = p.chromium.connect_over_cdp("http://127.0.0.1:9222")
         context = browser.contexts[0]
         page = context.pages[0]
-        print("ok we made it to:  " + page.title())
         page.get_by_text("Google").click()
         print("aight we on the login page letsgooo")
         #מחכים שניה
@@ -115,14 +114,109 @@ def open_chrome(chromePath, profile):
         #עושה באנר כזה שיתחבר לבד
         page.evaluate("""
             const banner = document.createElement('div');
+            banner.id = 'toturial banner';
             banner.innerText = 'please log in to your google account the usual way(sorry but there is no way around it, but from now on everything will be automatic)';
             banner.style.cssText = 'position:fixed; top:0; left:0; right:0; background:green; padding:10px; z-index:9999; font-size:20px; text-align:center';
             document.body.prepend(banner);
         """)
+        #מעביר אותך לחכות לג'ייסון בולשיט
+        page.wait_for_url(MOODLE_COURSES_URL)
+        page.evaluate("""
+            const banner = document.getElementById('toturial banner');
+            if (banner) banner.remove();
+        """)
+        page.wait_for_load_state("networkidle")
+        print("ok we logged in let the party begin fr")
+        #get_the_courses_names_and_stuff(page)
+        get_the_courses_names_and_stuff(page, context.cookies())
+        #cookies = context.cookies()
+        #scrapeTS(cookies, page)
+
+
+
+def scrapeTS(cookies, page):
+    Session = requests.Session()
+    #חופפים את העוגיות של רקווסטס ופלייוורייט
+    #for cookie in cookies:
+    #מתחילים את הבקשות HTTP
+    #print(page.content())
+    
+    #for line in content.text.splitlines():
+       #if "course/view" in line:
+            #print(line)
+
+
+
+
+class Course:
+    def __init__(self, number_in_order, id, name, url_to_him, progress, category):
+        self.number_in_order = number_in_order
+        self.id = id
+        self.name = name
+        self.url_to_him = url_to_him
+        self.progress = progress
+        self.category = category
+
+    def print_course_content(self):
+        print("________________________________")
+        print(f"course number {self.number_in_order}: ")
+        print(get_display(f"{self.name}"))
+        print(f"his ID is- {self.id}")
+        print(f"so ofcourse the link to him is- {self.url_to_him}")
+        print(get_display(f"he's in {self.category}"))
+        print(f"and u completed {self.progress}% of him")
+        print("________________________________")
         
 
 
-    
+
+#ברור שהם היו חייבים לעשות את זה קשה, אז לכן צריך גם לבדוק JSON בולשיט לפני הכניסה לאתר כדי להשיג את הקורסים
+def get_the_courses_names_and_stuff(page, cookies):
+    print("aight lets get the courses names")
+    sesskey = page.evaluate("M.cfg.sesskey")
+
+    Session = requests.session()
+
+    for cookie in cookies:
+            Session.cookies.set(cookie["name"], cookie["value"], domain=cookie["domain"], path=cookie["path"]
+        )
+
+
+    #פרמטרים ושיט כדי להשיג את השם של הרשימת קורסים
+    parameters = {"sesskey": f"{sesskey}", "info": "block_myoverview_get_enrolled_courses_by_timeline_classification"}
+
+    #ספרייה וספרייה בתוך רשימה זה קרייזי
+    another_info_for_the_request = [{"index": 0, "methodname": "block_myoverview_get_enrolled_courses_by_timeline_classification",
+        "args": {
+            "classification": "all",
+            "customfields": "[]",
+            "limit": 0,
+            "offset": 0,
+            "sort": "fullname"
+            }
+        }                
+   ]
+
+    response = Session.post("https://moodle.cyber.org.il/lib/ajax/service.php", params=parameters, json=another_info_for_the_request)
+    data = response.json()
+
+    data_fr = json.loads(data[0]["data"])
+
+    courses = data_fr["response"]["courses"]
+
+    #זה יעני מספר קורס, ואז- איידי, שם, קישור אליו, כמה התקדמת בו, קטגוריה
+
+    Courses_Objects = []
+    i = 0
+
+    for course_data in courses:
+        Courses_Objects.append(Course(i+1, course_data["id"], course_data["fullname"], course_data["viewurl"], course_data["progress"], course_data["coursecategory"]))
+        Courses_Objects[i].print_course_content()
+        i+=1
+
+    first_course_going_into = Session.get((Courses_Objects[0].url_to_him))
+    print(first_course_going_into)
+
 
 chromePath = find_browser_location()
 print(chromePath)
