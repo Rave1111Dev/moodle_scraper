@@ -216,7 +216,7 @@ def get_the_courses_names_and_stuff(page, cookies):
         i+=1
 
     for i in range(len(Courses_Objects)):
-        get_the_lessons_names_and_stuff(get_display(Courses_Objects[i].name), Session, (Courses_Objects[i].url_to_him))
+        get_the_lessons_names_and_stuff(get_display(Courses_Objects[i].name), Session, (Courses_Objects[i].url_to_him), Courses_Objects[i].id, page)
 
 class Section:
     def __init__(self, section_id, section_name, section_url):
@@ -227,10 +227,10 @@ class Section:
         print("________________________________")
         print(f"section ID {self.section_id}: ")
         print(get_display(f"{self.section_name}"))
-        print(f"so ofcourse the link to him is- {self.section_url}")
+        print(f"and the the link to him is- {self.section_url}")
         print("________________________________")
 
-def get_the_lessons_names_and_stuff(name, session, course_url):
+def get_the_lessons_names_and_stuff(name, session, course_url, course_id, page):
     print(f"ok im entering {name}")
     response = session.get(course_url)
     soup = BeautifulSoup(response.text, "html.parser")
@@ -243,11 +243,40 @@ def get_the_lessons_names_and_stuff(name, session, course_url):
         if link:      
             section_name = link.get_text(strip=True)
             section_url = link["href"]
-            section_id = section["data-sectionid"]
+            section_id = section["data-id"]
             section_objects.append(Section(section_id, section_name, section_url))
             section_objects[i].print_section_content()
+            get_activities_from_lesson(session, course_id, section_id, page)
             i+=1
     print(f"this course has {len(sections)} sections")
+
+
+def get_activities_from_lesson(session, course_id, lesson_id, page):
+    print("lets get this lesson content! ")
+    sesskey = page.evaluate("M.cfg.sesskey")
+    paraneters_for_request = {"sesskey": sesskey, "info": "format_flexsections_get_section_content"}
+    another_info_for_the_request = [{"index": 0, "methodname": "format_flexsections_get_section_content", "args": {"courseid": str(course_id), "sectionid": str(lesson_id)}}]
+    response = session.post("https://moodle.cyber.org.il/lib/ajax/service.php", params=paraneters_for_request, json=another_info_for_the_request)
+    result = response.json()
+    lesson_data = json.loads(result[0]["data"]["data"])
+    activities = lesson_data["cmlist"]["cms"]
+    print("alright i got the activities: ")
+    print("________________________________")
+    for activity in  activities:
+        cm = activity["cmitem"]
+        info = cm["cmformat"]
+
+        name = info["activityname"]
+        activity_type = cm["module"]
+        url = info["url"]
+
+        print("\n")
+        print(get_display(name))
+        print(f"its a {activity_type}")
+        print(f"and his url is-   {url}")
+        print("\n")
+    print("________________________________")
+
 
 
 chromePath = find_browser_location()
