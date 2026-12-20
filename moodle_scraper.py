@@ -25,6 +25,24 @@ JSON_NAME_OF_THE_COURSES_LOADER = "block_myoverview_get_enrolled_courses_by_time
 
 path = None
 
+def print_and_add_ts_to_the_text_file(text):
+    print(text)
+    if sys.platform == "win32":
+        basePath = Path(os.environ["LOCALAPPDATA"])
+
+    elif sys.platform.startswith("linux"):
+        basePath = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+
+    text_file_path = basePath / "MoodleScraper" / "output"
+
+    text_file_path.mkdir(parents=True, exist_ok=True)
+    with open("ScrapedContent.txt", "a", encoding="utf-8") as file:
+        file.write(get_display(text))
+        file.write("\n")
+
+
+    
+
 def find_browser_location():
 
     #אני עושה פה מלא הערות כדי לוודא שאני באמת מבין פה את הקוד וזה לא סתם העתק הדבק
@@ -145,14 +163,16 @@ class Course:
         self.category = category
 
     def print_course_content(self):
-        print("________________________________")
-        print(f"course number {self.number_in_order}: ")
-        print(get_display(f"{self.name}"))
-        print(f"his ID is- {self.id}")
-        print(f"so ofcourse the link to him is- {self.url_to_him}")
-        print(get_display(f"he's in {self.category}"))
-        print(f"and u completed {self.progress}% of him")
-        print("________________________________")
+        print_and_add_ts_to_the_text_file("________________________________")
+        print_and_add_ts_to_the_text_file(f"course number {self.number_in_order}: ")
+        print_and_add_ts_to_the_text_file(get_display(f"{self.name}"))
+        print_and_add_ts_to_the_text_file(f"his ID is- {self.id}")
+        print_and_add_ts_to_the_text_file(f"so ofcourse the link to him is- {self.url_to_him}")
+        print_and_add_ts_to_the_text_file(get_display(f"he's in {self.category}"))
+        print_and_add_ts_to_the_text_file(f"and u completed {self.progress}% of him")
+        print_and_add_ts_to_the_text_file("________________________________")
+
+
         
 
 
@@ -210,11 +230,11 @@ class Section:
         self.section_name = section_name
         self.section_url = section_url
     def print_section_content(self):
-        print("________________________________")
-        print(f"the public section ID {self.section_id}: ")
-        print(get_display(f"{self.section_name}"))
-        print(f"and the the link to him is- {self.section_url}")
-        print("________________________________")
+        print_and_add_ts_to_the_text_file("________________________________")
+        print_and_add_ts_to_the_text_file(f"the public section ID {self.section_id}: ")
+        print_and_add_ts_to_the_text_file(get_display(f"{self.section_name}"))
+        print_and_add_ts_to_the_text_file(f"and the the link to him is- {self.section_url}")
+        print_and_add_ts_to_the_text_file("________________________________")
 
 def get_the_lessons_names_and_stuff(name, session, course_url, course_id, page):
     print(f"ok im entering {name}")
@@ -247,8 +267,8 @@ def get_activities_from_lesson_and_stuff(session, course_id, lesson_id, page):
     result = response.json()
     lesson_data = json.loads(result[0]["data"]["data"])
     activities = lesson_data["cmlist"]["cms"]
-    print("alright i got the activities: ")
-    print("________________________________")
+    print_and_add_ts_to_the_text_file("alright i got the activities: ")
+    print_and_add_ts_to_the_text_file("________________________________")
     for activity in  activities:
         cm = activity["cmitem"]
         info = cm["cmformat"]
@@ -257,15 +277,15 @@ def get_activities_from_lesson_and_stuff(session, course_id, lesson_id, page):
         activity_type = cm["module"]
         url = info["url"]
 
-        print(get_display(name))
-        print(f"its a {activity_type}")
-        print(f"and his url is-   {url}")
-        print("\n")
-        print("anddd the content in the url is: ")
-        print("-----------")
+        print_and_add_ts_to_the_text_file(get_display(name))
+        print_and_add_ts_to_the_text_file(f"its a {activity_type}")
+        print_and_add_ts_to_the_text_file(f"and his url is-   {url}")
+        print_and_add_ts_to_the_text_file("\n")
+        print_and_add_ts_to_the_text_file("anddd the content in the url is: ")
+        print_and_add_ts_to_the_text_file("-----------")
         get_the_actual_url_to_the_content(session, url)
-        print("-----------")
-    print("________________________________")
+        print_and_add_ts_to_the_text_file("-----------")
+    print_and_add_ts_to_the_text_file("________________________________")
 
 
 def get_the_actual_url_to_the_content(session, url):
@@ -282,17 +302,22 @@ def get_the_actual_url_to_the_content(session, url):
         if "drive.google.com" in str(a['href']):
             worthy_links.append(a)
     for link in worthy_links:
-        print(get_display(f"title of the link: {link.get_text(strip=True)}"))
-        print(f"the actual url is: {link["href"]}")
+        print_and_add_ts_to_the_text_file(get_display(f"title of the link: {link.get_text(strip=True)}"))
+        print_and_add_ts_to_the_text_file(f"the actual url is: {link["href"]}")
     if not worthy_links:
-        print("sorry i didnt find any worthy links(there arent any links to homework/lesson content)")
+        print_and_add_ts_to_the_text_file("sorry i didnt find any worthy links(there arent any links to homework/lesson content)")
 
 
 
-chromePath = find_browser_location()
-print(chromePath)
-profile = find_profile_location()
-print(profile)
-print("ok now we will open chrome")
-open_chrome(chromePath, profile)
+def main():
+    chromePath = find_browser_location()
+    print(chromePath)   
+    profile = find_profile_location()
+    print(profile)
+    print("ok now we will open chrome and start scraping!")
+    open_chrome(chromePath, profile)
+    print_and_add_ts_to_the_text_file("DONE!")
 
+
+if __name__ == "__main__":
+    main()
