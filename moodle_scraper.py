@@ -135,20 +135,6 @@ def open_chrome(chromePath, profile):
 
 
 
-def scrapeTS(cookies, page):
-    Session = requests.Session()
-    #חופפים את העוגיות של רקווסטס ופלייוורייט
-    #for cookie in cookies:
-    #מתחילים את הבקשות HTTP
-    #print(page.content())
-    
-    #for line in content.text.splitlines():
-       #if "course/view" in line:
-            #print(line)
-
-
-
-
 class Course:
     def __init__(self, number_in_order, id, name, url_to_him, progress, category):
         self.number_in_order = number_in_order
@@ -225,7 +211,7 @@ class Section:
         self.section_url = section_url
     def print_section_content(self):
         print("________________________________")
-        print(f"section ID {self.section_id}: ")
+        print(f"the public section ID {self.section_id}: ")
         print(get_display(f"{self.section_name}"))
         print(f"and the the link to him is- {self.section_url}")
         print("________________________________")
@@ -238,6 +224,7 @@ def get_the_lessons_names_and_stuff(name, session, course_url, course_id, page):
     sections = soup.select("div[data-for='section'][data-sectionid]")
     section_objects = []
     i = 0
+    print(f"this course has {len(sections)} sections")
     for section in sections:
         link = section.select_one("a.card-title")
         if link:      
@@ -246,12 +233,12 @@ def get_the_lessons_names_and_stuff(name, session, course_url, course_id, page):
             section_id = section["data-id"]
             section_objects.append(Section(section_id, section_name, section_url))
             section_objects[i].print_section_content()
-            get_activities_from_lesson(session, course_id, section_id, page)
+            get_activities_from_lesson_and_stuff(session, course_id, section_id, page)
             i+=1
-    print(f"this course has {len(sections)} sections")
+    
 
 
-def get_activities_from_lesson(session, course_id, lesson_id, page):
+def get_activities_from_lesson_and_stuff(session, course_id, lesson_id, page):
     print("lets get this lesson content! ")
     sesskey = page.evaluate("M.cfg.sesskey")
     paraneters_for_request = {"sesskey": sesskey, "info": "format_flexsections_get_section_content"}
@@ -270,12 +257,35 @@ def get_activities_from_lesson(session, course_id, lesson_id, page):
         activity_type = cm["module"]
         url = info["url"]
 
-        print("\n")
         print(get_display(name))
         print(f"its a {activity_type}")
         print(f"and his url is-   {url}")
         print("\n")
+        print("anddd the content in the url is: ")
+        print("-----------")
+        get_the_actual_url_to_the_content(session, url)
+        print("-----------")
     print("________________________________")
+
+
+def get_the_actual_url_to_the_content(session, url):
+    content_of_the_page = session.get(url)
+    soup = BeautifulSoup(content_of_the_page.text, "html.parser")
+
+    all_the_urls_in_the_page = soup.find_all("a", href=True)
+
+    #href זה יעני לינק בhtml
+
+    worthy_links = []
+
+    for a in all_the_urls_in_the_page:
+        if "drive.google.com" in str(a['href']):
+            worthy_links.append(a)
+    for link in worthy_links:
+        print(get_display(f"title of the link: {link.get_text(strip=True)}"))
+        print(f"the actual url is: {link["href"]}")
+    if not worthy_links:
+        print("sorry i didnt find any worthy links(there arent any links to homework/lesson content)")
 
 
 
