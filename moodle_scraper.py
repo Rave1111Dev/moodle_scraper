@@ -13,7 +13,6 @@ from bs4 import BeautifulSoup
 from bidi.algorithm import get_display
 
 
-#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
 
 MOODLE_URL = "moodle.cyber.org.il"
 
@@ -27,19 +26,22 @@ path = None
 
 def print_and_add_ts_to_the_text_file(text):
     print(text)
+    output_dir = get_base_path()
+    file_path = output_dir / "ScrapedContent.txt"
+    with open(file_path, "a", encoding="utf-8") as file:
+        file.write(get_display(text))
+        file.write("\n")
+
+def get_base_path():
     if sys.platform == "win32":
         basePath = Path(os.environ["LOCALAPPDATA"])
 
     elif sys.platform.startswith("linux"):
         basePath = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
 
-    text_file_path = basePath / "MoodleScraper" / "output"
-
-    text_file_path.mkdir(parents=True, exist_ok=True)
-    with open("ScrapedContent.txt", "a", encoding="utf-8") as file:
-        file.write(get_display(text))
-        file.write("\n")
-
+    output_dir = basePath / "MoodleScraper" / "output"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return output_dir
 
     
 
@@ -283,7 +285,10 @@ def get_activities_from_lesson_and_stuff(session, course_id, lesson_id, page):
         print_and_add_ts_to_the_text_file("\n")
         print_and_add_ts_to_the_text_file("anddd the content in the url is: ")
         print_and_add_ts_to_the_text_file("-----------")
-        get_the_actual_url_to_the_content(session, url)
+        if activity_type != "quiz":
+            get_the_actual_url_to_the_content(session, url)
+        else:
+            print_and_add_ts_to_the_text_file("its a quiz bro its in the website")
         print_and_add_ts_to_the_text_file("-----------")
     print_and_add_ts_to_the_text_file("________________________________")
 
@@ -303,7 +308,7 @@ def get_the_actual_url_to_the_content(session, url):
             worthy_links.append(a)
     for link in worthy_links:
         print_and_add_ts_to_the_text_file(get_display(f"title of the link: {link.get_text(strip=True)}"))
-        print_and_add_ts_to_the_text_file(f"the actual url is: {link["href"]}")
+        print_and_add_ts_to_the_text_file(f"the actual url is: {link['href']}")
     if not worthy_links:
         print_and_add_ts_to_the_text_file("sorry i didnt find any worthy links(there arent any links to homework/lesson content)")
 
@@ -317,7 +322,12 @@ def main():
     print("ok now we will open chrome and start scraping!")
     open_chrome(chromePath, profile)
     print_and_add_ts_to_the_text_file("DONE!")
+    print(f"i saved the output in {get_base_path()}/ScrapedContent.txt")
+    print("u can close the chrome window now")
+    input("alright press any key (and than enter) to exit")
 
 
 if __name__ == "__main__":
     main()
+
+
