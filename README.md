@@ -1,3 +1,7 @@
+***זה מיועד לאינטרפייס של מגשימים (moodle.cyber.org.il)***
+***יש מצב שיהיו כמה באגים וכזה אבל זה אמור להיות די יציב***
+
+
 # Moodle Scraper
 
 A Python tool that automatically collects course information and Google Drive links from Moodle.
