@@ -5,3 +5,7 @@ downloads/
 venv/
 cookies.json
 .browser_profile
+build/
+dist/
+*.spec
+.venv/
