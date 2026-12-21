@@ -22,7 +22,6 @@ KEY_WORDS_FOR_CHROME_APP = ["google-chrome", "google-chrome-stable", "chromium",
 
 JSON_NAME_OF_THE_COURSES_LOADER = "block_myoverview_get_enrolled_courses_by_timeline_classification"
 
-path = None
 
 def print_and_add_ts_to_the_text_file(text):
     print(text)
@@ -46,7 +45,9 @@ def get_base_path():
     
 
 def find_browser_location():
-
+    
+    path = None
+    
     #אני עושה פה מלא הערות כדי לוודא שאני באמת מבין פה את הקוד וזה לא סתם העתק הדבק
     if sys.platform == "win32":
         #work just if u on windows🥀
@@ -86,8 +87,9 @@ def find_browser_location():
             if path:
                 print("aight i found the chrome at:")
                 return path
-    if path == None:
+    if path is None:
         print("couldnt found the chrome here ):")
+        return None
 
 def find_profile_location():
     #מקבלים את הבסיס לנתיב של התיקיית פרופיל
@@ -141,7 +143,7 @@ def open_chrome(chromePath, profile):
             document.body.prepend(banner);
         """)
         #מעביר אותך לחכות לג'ייסון בולשיט
-        page.wait_for_url(MOODLE_COURSES_URL)
+        page.wait_for_url("**/my/courses.php")
         page.evaluate("""
             const banner = document.getElementById('toturial banner');
             if (banner) banner.remove();
@@ -316,6 +318,10 @@ def get_the_actual_url_to_the_content(session, url):
 
 def main():
     chromePath = find_browser_location()
+    if not chromePath:
+        print("Chrome was not found. Please install Google Chrome.")
+        input("Press Enter to exit...")
+        return
     print(chromePath)   
     profile = find_profile_location()
     print(profile)
